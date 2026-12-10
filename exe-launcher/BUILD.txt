@@ -1,0 +1,10 @@
+Rebuilding Dustbound.exe (needs Go 1.21+, no other dependencies)
+
+1. Make a folder "game" next to main.go containing:
+     index.html            (the built game, e.g. v1.0.0\index.html)
+     assets\               (all .webp atlases from v1.0.0\assets\)
+2. Run:
+     set GOOS=windows
+     set GOARCH=amd64
+     set CGO_ENABLED=0
+     go build -trimpath -ldflags="-s -w -H=windowsgui" -o Dustbound.exe .

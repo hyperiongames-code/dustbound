@@ -1,0 +1,35 @@
+from playwright.sync_api import sync_playwright
+errs=[]
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--allow-file-access-from-files'])
+    pg=b.new_page(viewport={'width':1920,'height':1080})
+    pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto('file:///home/claude/game/dustbound.html');pg.wait_for_timeout(1800)
+    # logical -> css px (K=4, dpr 1): css = logical*4
+    def clk(x,y,w=250):pg.mouse.move(x*4,y*4);pg.wait_for_timeout(80);pg.mouse.click(x*4,y*4);pg.wait_for_timeout(w)
+    clk(240,135)            # New World (title item at y 128..142)
+    print('menu after title click:',pg.evaluate("menus.map(m=>m.constructor.name)"))
+    clk(100,42+20*0+8)      # second difficulty row? (rows at y=24+18+i*20) -> i=0 at 42
+    print('state:',pg.evaluate("state"),pg.evaluate("menus.map(m=>m.constructor.name)"),pg.evaluate("typeof DF==='function'?DF().n:''"))
+    pg.wait_for_timeout(600)
+    pg.evaluate("(()=>{const m=menus[menus.length-1];return m&&m.constructor.name})()")
+    # click Begin on intro
+    pos=pg.evaluate("(()=>{const y=26,h=270-56;return [240,y+h-14];})()")
+    clk(pos[0],pos[1],400)
+    print('after intro:',pg.evaluate("menus.map(m=>m.constructor.name)"),pg.evaluate("state"))
+    # click backpack hint at bottom-left (first hint at x~8,y=H-11)
+    clk(14,270-9,400)
+    print('after pack hint:',pg.evaluate("menus.map(m=>m.constructor.name)"))
+    clk(14+19*2+9,28+9);print('sel',pg.evaluate("menus[0].g.sel"))
+    pg.screenshot(path='shots/v8_mouse_inv.png')
+    pg.mouse.click(600,600,button='right');pg.wait_for_timeout(300)
+    print('after right click:',pg.evaluate("menus.map(m=>m.constructor.name)"))
+    pg.keyboard.press('m');pg.wait_for_timeout(300)
+    o0=pg.evaluate("[menus[0].ox,menus[0].oy]")
+    pg.mouse.move(900,500);pg.mouse.down();pg.mouse.move(700,400,steps=8);pg.mouse.up();pg.wait_for_timeout(200)
+    pg.mouse.wheel(0,-200);pg.wait_for_timeout(200)
+    print('map pan',o0,pg.evaluate("[menus[0].ox,menus[0].oy,menus[0].z]"))
+    pg.keyboard.press('Escape');pg.wait_for_timeout(200);pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+    print('pause:',pg.evaluate("menus.map(m=>m.constructor.name)"))
+    b.close()
+print(errs or 'ok')
